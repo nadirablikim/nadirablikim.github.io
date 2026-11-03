@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1600">
+  <rect width="1600" height="1600" fill="#fff"/>
+  <defs><mask id="na-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="780" height="1501">
+    <rect width="780" height="1501" fill="#fff"/>
+    <g fill="none" stroke="#000" stroke-width="46" stroke-miterlimit="10"><polyline points="729.21 6.91 729.21 692.87 43.25 6.91"/><polyline transform="translate(0,-23.08)" points="771.08 1519.52 389.9 768.27 8.71 1519.52"/></g>
+  </mask></defs>
+  <g transform="translate(452.8,156.3) scale(0.9)">
+    <g mask="url(#na-cut)" fill="#111" fill-rule="evenodd"><polygon points="576.13 6.91 576.13 83.03 500 83.03 500 6.91 43.25 6.91 43.25 692.03 195.5 692.03 195.5 615.91 271.63 615.91 271.63 692.03 728.38 692.03 728.38 6.91 576.13 6.91"/><path transform="translate(0,-23.08)" d="M43.25,761.11v685.13h304.5v-76.13h76.13v76.13h304.5v-685.13H43.25Z"/></g>
+  </g>
+</svg>
