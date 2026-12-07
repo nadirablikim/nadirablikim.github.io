@@ -139,13 +139,13 @@ const disp = n => `img/display/p${pad(n)}.jpg`;
 const dispHalf = (n, side) => `img/display/p${pad(n)}_${side}.jpg`;
 const full = n => `img/full/p${pad(n)}.jpg`;
 
-// Every source page is already a two-page spread (there's a real gutter
-// down the middle), so the book is built as true left/right leaves with
-// the spine in the centre — a lone cover (just the right half of page 1,
-// which is already A4-portrait shaped), then every later page split into
-// its left and right half so each pair flips like a real open book.
-const entries = [{src: dispHalf(1,"R"), orig: 1}];
-for(let n=2;n<=N;n++){
+// Every page — cover included — is split into its left and right half and
+// shown as a real two-leaf spread with the spine in the centre. (The cover
+// art bleeds right across its own middle, so cropping it down to a lone
+// right-hand "cover" page left an ugly cut edge and a blank facing page —
+// showing both halves keeps the design intact.)
+const entries = [];
+for(let n=1;n<=N;n++){
   entries.push({src: dispHalf(n,"L"), orig:n});
   entries.push({src: dispHalf(n,"R"), orig:n});
 }
@@ -201,7 +201,7 @@ function buildBook(startPage){
     size: "fixed",
     startPage: startPage||0,
     maxShadowOpacity: 0.5,
-    showCover: true,
+    showCover: false,
     usePortrait: false,
     mobileScrollSupport: false,
     drawShadow: true,
