@@ -43,9 +43,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* stage */
 .stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;padding:4px clamp(10px,4vw,56px) 10px}
-.bookwrap{position:relative;width:min(94vw,calc((100svh - 150px)*1.4149));aspect-ratio:2481/1754;max-height:calc(100svh - 150px)}
+.bookwrap{position:relative;flex:none;cursor:zoom-in}
 #book{width:100%;height:100%}
-#book .page-wrapper{cursor:zoom-in}
 #book img{width:100%;height:100%;object-fit:cover;display:block;user-select:none;-webkit-user-drag:none}
 
 .zone{position:absolute;top:0;bottom:0;width:18%;background:none;border:0;padding:0;z-index:3}
@@ -73,9 +72,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .lb{position:fixed;inset:0;z-index:30;background:rgba(10,10,9,.92);backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
 .lb.open{opacity:1;pointer-events:auto}
 .lb-stage{position:relative;width:100%;height:100%;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none}
-.lb-stage img{max-width:92vw;max-height:88vh;width:auto;height:auto;object-fit:contain;cursor:zoom-in;transition:transform .12s linear;transform-origin:center center;user-select:none;-webkit-user-drag:none}
+.lb-stage img{max-width:92vw;max-height:88vh;width:auto;height:auto;object-fit:contain;cursor:zoom-out;transition:transform .12s linear;transform-origin:center center;user-select:none;-webkit-user-drag:none;touch-action:none}
 .lb-stage img.zoomed{cursor:grab}
-.lb-stage img.dragging{cursor:grabbing;transition:none}
+.lb-stage img.dragging,.lb-stage img.loupe{cursor:grabbing;transition:none}
+.lb-stage .minimap{position:absolute;right:18px;bottom:18px;width:84px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);z-index:2;opacity:0;transition:opacity .15s;pointer-events:none}
+.lb-stage .minimap.show{opacity:1}
+.lb-stage .minimap img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;max-width:none;max-height:none;transform:none}
+.lb-stage .minimap .frame{position:absolute;border:1.5px solid var(--fg);background:rgba(255,255,255,.08)}
 .lb .close{position:absolute;top:18px;right:20px;font-size:22px;color:var(--mute);z-index:2}
 .lb .close:hover{color:var(--fg)}
 .lb .chev{color:var(--fg)}
@@ -127,6 +130,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <button class="close" id="lbClose" aria-label="Close">×</button>
   <div class="lb-stage" id="lbStage">
     <img id="lbImg" alt="">
+    <div class="minimap" id="minimap"><img id="miniImg" alt=""><div class="frame" id="miniFrame"></div></div>
   </div>
   <button class="chev l" id="lbPrev" aria-label="Previous page">‹</button>
   <button class="chev r" id="lbNext" aria-label="Next page">›</button>
@@ -141,10 +145,10 @@ const disp = n => `img/display/p${pad(n)}.jpg`;
 const full = n => `img/full/p${pad(n)}.jpg`;
 
 const T = {
-  en:{homeLabel:"Nadira Ablikim", hint1:"drag a corner, or click an edge, to turn the page",
-      hint2:"scroll or pinch to zoom · drag to pan · ‹ › to change page", index:"Pages"},
-  zh:{homeLabel:"Nadira Ablikim", hint1:"拖动页角或点击边缘翻页",
-      hint2:"滚动或双指缩放查看细节 · 拖动平移 · ‹ › 切换页面", index:"目录"}
+  en:{homeLabel:"Nadira Ablikim", hint1:"drag a corner to turn the page · tap a page to enlarge it",
+      hint2:"press and hold to inspect detail · tap to go back · ‹ › to change page", index:"Pages"},
+  zh:{homeLabel:"Nadira Ablikim", hint1:"拖动页角翻页 · 点击页面可放大",
+      hint2:"长按查看细节 · 点击返回 · ‹ › 切换页面", index:"目录"}
 };
 let lang = "en";
 function applyLang(){
@@ -157,29 +161,65 @@ function applyLang(){
 document.querySelectorAll(".langs button").forEach(b=>b.addEventListener("click",()=>{lang=b.dataset.l;applyLang();}));
 applyLang();
 
-// build book
-const bookEl = document.getElementById("book");
-const pageFlip = new St.PageFlip(bookEl, {
-  width: 900, height: 636,
-  size: "stretch",
-  minWidth: 280, maxWidth: 2400,
-  minHeight: 198, maxHeight: 1700,
-  maxShadowOpacity: 0.4,
-  showCover: false,
-  usePortrait: true,
-  mobileScrollSupport: false,
-  drawShadow: true,
-  flippingTime: 650,
-  useMouseEvents: true
+// build book — always a single full-bleed page (never two side by side): the
+// StPageFlip orientation switch only looks at (container width) vs (2 × leaf
+// width), so we build the book at a "fixed" leaf size we recompute ourselves
+// on resize, with the leaf always exactly as wide as its container. That makes
+// the "container < 2 × leaf" test true no matter the screen size.
+const RATIO = 2481/1754;
+const bookwrap = document.querySelector(".bookwrap");
+const stageEl = document.querySelector(".stage");
+let pageFlip = null;
+let lastSize = {w:0,h:0};
+
+function computeSize(){
+  const pad = 2; // small safety margin so rounding never overflows the stage
+  let w = stageEl.clientWidth - pad*2;
+  let h = w / RATIO;
+  const availH = stageEl.clientHeight - pad*2;
+  if(h > availH){ h = availH; w = h * RATIO; }
+  return {w: Math.max(240, Math.round(w)), h: Math.max(170, Math.round(h))};
+}
+
+function buildBook(startPage){
+  const old = document.getElementById("book");
+  const fresh = document.createElement("div");
+  fresh.id = "book";
+  old.replaceWith(fresh);
+  const {w,h} = computeSize();
+  lastSize = {w,h};
+  bookwrap.style.width = w+"px";
+  bookwrap.style.height = h+"px";
+  pageFlip = new St.PageFlip(fresh, {
+    width: w, height: h,
+    size: "fixed",
+    startPage: startPage||0,
+    maxShadowOpacity: 0.4,
+    showCover: false,
+    usePortrait: true,
+    mobileScrollSupport: false,
+    drawShadow: true,
+    flippingTime: 600,
+    useMouseEvents: true,
+    disableFlipByClick: true
+  });
+  pageFlip.loadFromImages(Array.from({length:N}, (_,i)=>disp(i+1)));
+  pageFlip.on("flip", updateCount);
+  pageFlip.on("init", updateCount);
+  bindBookClick(fresh);
+}
+
+let resizeT = null;
+window.addEventListener("resize", ()=>{
+  clearTimeout(resizeT);
+  resizeT = setTimeout(()=>{
+    const {w,h} = computeSize();
+    if(Math.abs(w-lastSize.w) > 2 || Math.abs(h-lastSize.h) > 2){
+      const cur = pageFlip ? pageFlip.getCurrentPageIndex() : 0;
+      buildBook(cur);
+    }
+  }, 180);
 });
-const imgs = Array.from({length:N}, (_,i)=>{
-  const im = document.createElement("img");
-  im.src = disp(i+1);
-  im.loading = i < 2 ? "eager" : "lazy";
-  im.alt = `Page ${i+1}`;
-  return im;
-});
-pageFlip.loadFromImages(imgs.map(i=>i.src));
 
 const countEl = document.getElementById("count");
 function updateCount(){
@@ -189,8 +229,6 @@ function updateCount(){
   document.getElementById("nextBtn").disabled = i>=N-1;
   highlightRail(i);
 }
-pageFlip.on("flip", updateCount);
-pageFlip.on("init", updateCount);
 
 document.getElementById("prevBtn").onclick = ()=>pageFlip.flipPrev();
 document.getElementById("nextBtn").onclick = ()=>pageFlip.flipNext();
@@ -208,23 +246,18 @@ document.addEventListener("keydown", (e)=>{
   if(e.key==="ArrowRight") pageFlip.flipNext();
 });
 
-// click page (not drag) -> zoom lightbox; pick left/right half of a spread by click position
-let downX=0, downY=0, downT=0;
-bookEl.addEventListener("pointerdown", e=>{downX=e.clientX;downY=e.clientY;downT=Date.now();});
-bookEl.addEventListener("pointerup", e=>{
-  const moved = Math.hypot(e.clientX-downX, e.clientY-downY);
-  const dt = Date.now()-downT;
-  if(moved < 6 && dt < 400){
-    const i = pageFlip.getCurrentPageIndex();
-    const isPaired = pageFlip.getOrientation()==="landscape" && (i+1<N);
-    let target = i;
-    if(isPaired){
-      const rect = bookEl.getBoundingClientRect();
-      if((e.clientX-rect.left) > rect.width/2) target = i+1;
-    }
-    openLb(target);
-  }
-});
+// tap the current page (not a drag) -> open the zoom lightbox on it
+function bindBookClick(el){
+  let downX=0, downY=0, downT=0;
+  el.addEventListener("pointerdown", e=>{downX=e.clientX;downY=e.clientY;downT=Date.now();});
+  el.addEventListener("pointerup", e=>{
+    const moved = Math.hypot(e.clientX-downX, e.clientY-downY);
+    const dt = Date.now()-downT;
+    if(moved < 6 && dt < 450) openLb(pageFlip.getCurrentPageIndex());
+  });
+}
+
+buildBook(0);
 
 // thumbnail rail
 const railGrid = document.getElementById("railGrid");
@@ -244,11 +277,18 @@ document.getElementById("railTab").onclick = ()=>rail.classList.add("open");
 document.getElementById("railClose").onclick = closeRail;
 function closeRail(){ rail.classList.remove("open"); }
 
-// lightbox with pinch/scroll zoom + drag pan
+// lightbox: tap to open (already "enlarged"), tap again to go back,
+// press-and-hold to drop into a magnified loupe for fine detail, with a
+// minimap showing where the loupe sits on the page. Scroll/pinch still lets
+// you hold a steady zoom level if you prefer that over the loupe.
 const lb = document.getElementById("lb");
 const lbImg = document.getElementById("lbImg");
 const lbCount = document.getElementById("lbCount");
+const minimap = document.getElementById("minimap");
+const miniImg = document.getElementById("miniImg");
+const miniFrame = document.getElementById("miniFrame");
 let lbIndex = 0, scale = 1, tx = 0, ty = 0;
+const LOUPE_SCALE = 3.2;
 
 function openLb(i){
   lbIndex = i;
@@ -262,6 +302,7 @@ lb.addEventListener("click", e=>{ if(e.target===lb) closeLb(); });
 function renderLb(){
   scale=1; tx=0; ty=0; setTransform();
   lbImg.src = full(lbIndex+1);
+  miniImg.src = full(lbIndex+1);
   lbCount.textContent = `${String(lbIndex+1).padStart(2,"0")} / ${N}`;
   pageFlip.flip(lbIndex);
 }
@@ -272,43 +313,104 @@ function lbGo(d){
 document.getElementById("lbPrev").onclick = ()=>lbGo(-1);
 document.getElementById("lbNext").onclick = ()=>lbGo(1);
 
+function clampPan(){
+  // keep the zoomed image from being dragged past its own edges
+  const maxX = (lbImg.offsetWidth*scale - lbImg.offsetWidth)/2 + lbImg.offsetWidth*0.08;
+  const maxY = (lbImg.offsetHeight*scale - lbImg.offsetHeight)/2 + lbImg.offsetHeight*0.08;
+  tx = Math.max(-maxX, Math.min(maxX, tx));
+  ty = Math.max(-maxY, Math.min(maxY, ty));
+}
 function setTransform(){
+  if(scale>1) clampPan();
   lbImg.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`;
   lbImg.classList.toggle("zoomed", scale>1.02);
+  updateMinimap();
+}
+function updateMinimap(){
+  const active = scale>1.02;
+  minimap.classList.toggle("show", active);
+  if(!active) return;
+  const w = lbImg.offsetWidth, h = lbImg.offsetHeight;
+  const fw = w/scale, fh = h/scale;
+  const cx = w/2 - tx/scale, cy = h/2 - ty/scale;
+  const left = Math.max(0, Math.min(w-fw, cx-fw/2));
+  const top = Math.max(0, Math.min(h-fh, cy-fh/2));
+  const mw = minimap.offsetWidth, mh = mw*h/w;
+  minimap.style.height = mh+"px";
+  miniFrame.style.left = (left/w*mw)+"px";
+  miniFrame.style.top = (top/h*mh)+"px";
+  miniFrame.style.width = (fw/w*mw)+"px";
+  miniFrame.style.height = (fh/h*mh)+"px";
 }
 lbImg.addEventListener("wheel", e=>{
   e.preventDefault();
-  const prev = scale;
   scale = Math.min(5, Math.max(1, scale - e.deltaY*0.0018*scale));
   if(scale===1){tx=0;ty=0;}
   setTransform();
 }, {passive:false});
-lbImg.addEventListener("dblclick", ()=>{
-  scale = scale>1 ? 1 : 2.4;
-  if(scale===1){tx=0;ty=0;}
+
+// press / tap handling: quick tap toggles (zoomed->fit, fit->close);
+// a sustained press drops into the magnified loupe, released -> snaps back.
+let pState = null, loupeTimer = null, loupeActive = false;
+function zoomToPoint(clientX, clientY, s){
+  const r = lbImg.getBoundingClientRect();
+  const dx = clientX - (r.left + r.width/2);
+  const dy = clientY - (r.top + r.height/2);
+  scale = s; tx = dx*(1-s); ty = dy*(1-s);
   setTransform();
-});
-let dragging=false, lastX=0, lastY=0;
+}
 lbImg.addEventListener("pointerdown", e=>{
-  if(scale<=1) return;
-  dragging=true; lastX=e.clientX; lastY=e.clientY;
-  lbImg.classList.add("dragging"); lbImg.setPointerCapture(e.pointerId);
+  if(e.pointerType==="mouse" && e.button!==0) return;
+  pState = {x:e.clientX, y:e.clientY, moved:false, baseScale:scale, baseTx:tx, baseTy:ty};
+  lbImg.setPointerCapture(e.pointerId);
+  if(scale<=1){
+    loupeTimer = setTimeout(()=>{
+      loupeActive = true;
+      lbImg.classList.add("loupe");
+      zoomToPoint(e.clientX, e.clientY, LOUPE_SCALE);
+    }, 320);
+  }
 });
 lbImg.addEventListener("pointermove", e=>{
-  if(!dragging) return;
-  tx += e.clientX-lastX; ty += e.clientY-lastY;
-  lastX=e.clientX; lastY=e.clientY;
-  setTransform();
+  if(!pState) return;
+  const dx = e.clientX-pState.x, dy = e.clientY-pState.y;
+  if(Math.hypot(dx,dy) > 8) pState.moved = true;
+  if(loupeActive){
+    tx = pState.baseTx + dx; ty = pState.baseTy + dy;
+    setTransform();
+  } else if(scale>1){
+    if(pState.moved){
+      tx = pState.baseTx + dx; ty = pState.baseTy + dy;
+      setTransform();
+    }
+  } else if(pState.moved){
+    clearTimeout(loupeTimer);
+  }
 });
-["pointerup","pointercancel"].forEach(ev=>lbImg.addEventListener(ev, ()=>{dragging=false; lbImg.classList.remove("dragging");}));
+function endPress(e){
+  clearTimeout(loupeTimer);
+  if(loupeActive){
+    loupeActive = false;
+    lbImg.classList.remove("loupe");
+    scale = 1; tx = 0; ty = 0;
+    setTransform();
+  } else if(pState && !pState.moved){
+    // a plain tap/click: zoomed-in by scroll/pinch -> reset to fit; else -> close
+    if(scale>1){ scale=1; tx=0; ty=0; setTransform(); }
+    else closeLb();
+  }
+  pState = null;
+}
+["pointerup","pointercancel"].forEach(ev=>lbImg.addEventListener(ev, endPress));
 
-// basic pinch zoom (two-touch)
+// pinch zoom (two-finger)
 let pts = new Map(), pinchStart = null;
 lbImg.addEventListener("pointerdown", e=>{ pts.set(e.pointerId,[e.clientX,e.clientY]); });
 lbImg.addEventListener("pointermove", e=>{
   if(!pts.has(e.pointerId)) return;
   pts.set(e.pointerId,[e.clientX,e.clientY]);
   if(pts.size===2){
+    clearTimeout(loupeTimer);
     const [a,b] = [...pts.values()];
     const d = Math.hypot(a[0]-b[0], a[1]-b[1]);
     if(pinchStart==null){ pinchStart = {d, scale}; }
