@@ -44,8 +44,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* stage */
 .stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;padding:4px clamp(10px,4vw,56px) 10px}
 .bookwrap{position:relative;flex:none;cursor:zoom-in}
-.bookwrap::before{content:"";position:absolute;left:50%;top:2%;bottom:2%;width:1px;transform:translateX(-50%);background:linear-gradient(180deg,transparent,rgba(0,0,0,.35) 15%,rgba(0,0,0,.35) 85%,transparent);z-index:2;pointer-events:none}
-#book{width:100%;height:100%;background:#e8e7e2}
+#book{width:100%;height:100%}
 #book img{width:100%;height:100%;object-fit:cover;display:block;user-select:none;-webkit-user-drag:none}
 
 .zone{position:absolute;top:0;bottom:0;width:18%;background:none;border:0;padding:0;z-index:3}
@@ -155,9 +154,9 @@ entries.forEach((e,i)=>{ if(!(e.orig in origToEntry)) origToEntry[e.orig]=i; });
 
 const T = {
   en:{homeLabel:"Nadira Ablikim", hint1:"‹ › or click the edge to turn the page · tap a page to enlarge it",
-      hint2:"tap to zoom in · move the mouse to look around · tap again to zoom out", index:"Pages"},
+      hint2:"tap to zoom in · move the mouse to look around · tap again to go back", index:"Pages"},
   zh:{homeLabel:"Nadira Ablikim", hint1:"点击左右箭头或边缘翻页 · 点击页面可放大",
-      hint2:"点击放大 · 移动鼠标查看细节 · 再次点击退出放大", index:"目录"}
+      hint2:"点击放大 · 移动鼠标查看细节 · 再次点击返回书页", index:"目录"}
 };
 let lang = "en";
 function applyLang(){
@@ -371,7 +370,9 @@ lbImg.addEventListener("pointermove", e=>{
 });
 function endPress(e){
   if(pState && !pState.moved){
-    if(scale>1) resetZoom();
+    // a second tap goes straight back to the book page, not to a small
+    // fit-to-screen view floating in the dark overlay
+    if(scale>1) closeLb();
     else zoomToPoint(e.clientX, e.clientY, ZOOM);
   }
   pState = null;
