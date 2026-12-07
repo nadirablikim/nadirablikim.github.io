@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nadira Ablikim — Portfolio</title>
+<meta name="description" content="Nadira Ablikim — architecture portfolio, flip-book edition.">
+<link rel="canonical" href="https://nadira-ablkm.com/book/">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#151514">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500&family=Newsreader:ital,opsz,wght@1,6..72,400&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{
+  --bg:#151514; --bg-2:#1d1d1b; --fg:#EFEEEA; --mute:#8b8a84; --rule:#38372f;
+  --f:"Helvetica Neue",Helvetica,"Hiragino Sans GB","冬青黑体简体中文","PingFang SC",Arial,"Noto Sans SC","Microsoft YaHei",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f);font-size:14px;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:1.5px solid var(--fg);outline-offset:3px}
+
+.app{height:100svh;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+
+/* top bar */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px clamp(16px,3vw,32px);flex-wrap:wrap}
+.home{display:flex;align-items:center;gap:8px;font-weight:500;letter-spacing:.01em}
+.home .ic{opacity:.7;font-size:13px}
+.home:hover .ic{opacity:1}
+.bar .mid{display:flex;align-items:center;gap:14px;color:var(--mute)}
+.langs{display:flex;gap:9px}
+.langs button{color:var(--mute)}
+.langs button[aria-pressed="true"]{color:var(--fg)}
+.note{display:flex;align-items:center;gap:7px;color:var(--mute);font-size:11.5px;letter-spacing:.01em;white-space:nowrap}
+.note i{width:5px;height:5px;background:var(--mute);display:inline-block;flex:none}
+.count{font-variant-numeric:tabular-nums;color:var(--mute);font-size:12px;min-width:52px;text-align:right}
+
+/* stage */
+.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;padding:4px clamp(10px,4vw,56px) 10px}
+.bookwrap{position:relative;width:min(94vw,calc((100svh - 150px)*1.4149));aspect-ratio:2481/1754;max-height:calc(100svh - 150px)}
+#book{width:100%;height:100%}
+#book .page-wrapper{cursor:zoom-in}
+#book img{width:100%;height:100%;object-fit:cover;display:block;user-select:none;-webkit-user-drag:none}
+
+.zone{position:absolute;top:0;bottom:0;width:18%;background:none;border:0;padding:0;z-index:3}
+.zone.l{left:-2%;cursor:w-resize}.zone.r{right:-2%;cursor:e-resize}
+.chev{position:absolute;top:50%;transform:translateY(-50%);z-index:4;padding:10px;font-size:26px;font-weight:300;opacity:.55}
+.chev:hover{opacity:1}
+.chev.l{left:clamp(-2px,1vw,8px)}.chev.r{right:clamp(-2px,1vw,8px)}
+.chev:disabled{opacity:.15;cursor:default}
+
+/* thumbnail rail */
+.railTab{position:fixed;right:0;bottom:22%;z-index:10;padding:10px 7px;background:var(--bg-2);border:1px solid var(--rule);border-right:0;color:var(--mute);font-size:11px;letter-spacing:.06em;writing-mode:vertical-rl}
+.railTab:hover{color:var(--fg)}
+.rail{position:fixed;right:0;top:0;bottom:0;width:min(78vw,230px);background:var(--bg-2);border-left:1px solid var(--rule);z-index:11;transform:translateX(100%);transition:transform .32s cubic-bezier(.7,0,.2,1);overflow-y:auto;padding:18px 14px}
+.rail.open{transform:translateX(0)}
+.rail h3{font-size:11px;letter-spacing:.08em;color:var(--mute);font-weight:500;margin:0 2px 14px;text-transform:uppercase}
+.rail .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rail button.th{padding:0;border:1px solid transparent;position:relative;background:#000}
+.rail button.th img{width:100%;display:block;aspect-ratio:2481/1754;object-fit:cover;opacity:.75}
+.rail button.th:hover img,.rail button.th[aria-current="true"] img{opacity:1}
+.rail button.th[aria-current="true"]{border-color:var(--fg)}
+.rail button.th span{position:absolute;left:4px;bottom:3px;font-size:10px;background:rgba(0,0,0,.55);padding:1px 4px}
+.rail .close{display:block;margin:0 0 14px auto;color:var(--mute);font-size:20px;line-height:1}
+
+/* lightbox */
+.lb{position:fixed;inset:0;z-index:30;background:rgba(10,10,9,.92);backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.lb.open{opacity:1;pointer-events:auto}
+.lb-stage{position:relative;width:100%;height:100%;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none}
+.lb-stage img{max-width:92vw;max-height:88vh;width:auto;height:auto;object-fit:contain;cursor:zoom-in;transition:transform .12s linear;transform-origin:center center;user-select:none;-webkit-user-drag:none}
+.lb-stage img.zoomed{cursor:grab}
+.lb-stage img.dragging{cursor:grabbing;transition:none}
+.lb .close{position:absolute;top:18px;right:20px;font-size:22px;color:var(--mute);z-index:2}
+.lb .close:hover{color:var(--fg)}
+.lb .chev{color:var(--fg)}
+.lb .hint{position:absolute;left:0;right:0;bottom:16px;text-align:center;color:var(--mute);font-size:11.5px;letter-spacing:.01em;display:flex;align-items:center;justify-content:center;gap:7px}
+.lb .hint i{width:5px;height:5px;background:var(--mute);display:inline-block}
+.lb .count{position:absolute;top:20px;left:22px}
+
+@media (max-width:640px){
+  .bar .mid{display:none}
+  .note{display:none}
+  .zone{width:22%}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="bar">
+    <a class="home" href="/" id="homeLink"><span class="ic">←</span><span data-t="homeLabel"></span></a>
+    <div class="mid">
+      <span class="note"><i></i><span data-t="hint1"></span></span>
+      <span class="sep" aria-hidden="true">·</span>
+      <div class="langs" role="group" aria-label="Language">
+        <button data-l="en" aria-pressed="true">EN</button><button data-l="zh">中</button>
+      </div>
+    </div>
+    <span class="count" id="count">— / —</span>
+  </div>
+
+  <div class="stage">
+    <div class="bookwrap">
+      <div id="book"></div>
+      <button class="zone l" id="zL" aria-label="Previous page"></button>
+      <button class="zone r" id="zR" aria-label="Next page"></button>
+      <button class="chev l" id="prevBtn" aria-label="Previous page">‹</button>
+      <button class="chev r" id="nextBtn" aria-label="Next page">›</button>
+    </div>
+  </div>
+</div>
+
+<button class="railTab" id="railTab" data-t="index"></button>
+<aside class="rail" id="rail" aria-label="Pages">
+  <span class="close" id="railClose" aria-label="Close">×</span>
+  <h3 data-t="index"></h3>
+  <div class="grid" id="railGrid"></div>
+</aside>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true">
+  <span class="count" id="lbCount"></span>
+  <button class="close" id="lbClose" aria-label="Close">×</button>
+  <div class="lb-stage" id="lbStage">
+    <img id="lbImg" alt="">
+  </div>
+  <button class="chev l" id="lbPrev" aria-label="Previous page">‹</button>
+  <button class="chev r" id="lbNext" aria-label="Next page">›</button>
+  <div class="hint"><i></i><span data-t="hint2"></span></div>
+</div>
+
+<script src="vendor/page-flip.browser.js"></script>
+<script>
+const N = 26;
+const pad = n => String(n).padStart(2,'0');
+const disp = n => `img/display/p${pad(n)}.jpg`;
+const full = n => `img/full/p${pad(n)}.jpg`;
+
+const T = {
+  en:{homeLabel:"Nadira Ablikim", hint1:"drag a corner, or click an edge, to turn the page",
+      hint2:"scroll or pinch to zoom · drag to pan · ‹ › to change page", index:"Pages"},
+  zh:{homeLabel:"Nadira Ablikim", hint1:"拖动页角或点击边缘翻页",
+      hint2:"滚动或双指缩放查看细节 · 拖动平移 · ‹ › 切换页面", index:"目录"}
+};
+let lang = "en";
+function applyLang(){
+  document.querySelectorAll("[data-t]").forEach(el=>{
+    const k = el.getAttribute("data-t");
+    if(T[lang][k]) el.textContent = T[lang][k];
+  });
+  document.querySelectorAll(".langs button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.l===lang));
+}
+document.querySelectorAll(".langs button").forEach(b=>b.addEventListener("click",()=>{lang=b.dataset.l;applyLang();}));
+applyLang();
+
+// build book
+const bookEl = document.getElementById("book");
+const pageFlip = new St.PageFlip(bookEl, {
+  width: 900, height: 636,
+  size: "stretch",
+  minWidth: 280, maxWidth: 2400,
+  minHeight: 198, maxHeight: 1700,
+  maxShadowOpacity: 0.4,
+  showCover: false,
+  usePortrait: true,
+  mobileScrollSupport: false,
+  drawShadow: true,
+  flippingTime: 650,
+  useMouseEvents: true
+});
+const imgs = Array.from({length:N}, (_,i)=>{
+  const im = document.createElement("img");
+  im.src = disp(i+1);
+  im.loading = i < 2 ? "eager" : "lazy";
+  im.alt = `Page ${i+1}`;
+  return im;
+});
+pageFlip.loadFromImages(imgs.map(i=>i.src));
+
+const countEl = document.getElementById("count");
+function updateCount(){
+  const i = pageFlip.getCurrentPageIndex();
+  countEl.textContent = `${String(i+1).padStart(2,"0")} / ${N}`;
+  document.getElementById("prevBtn").disabled = i<=0;
+  document.getElementById("nextBtn").disabled = i>=N-1;
+  highlightRail(i);
+}
+pageFlip.on("flip", updateCount);
+pageFlip.on("init", updateCount);
+
+document.getElementById("prevBtn").onclick = ()=>pageFlip.flipPrev();
+document.getElementById("nextBtn").onclick = ()=>pageFlip.flipNext();
+document.getElementById("zL").onclick = ()=>pageFlip.flipPrev();
+document.getElementById("zR").onclick = ()=>pageFlip.flipNext();
+
+document.addEventListener("keydown", (e)=>{
+  if(lb.classList.contains("open")){
+    if(e.key==="ArrowLeft") lbGo(-1);
+    if(e.key==="ArrowRight") lbGo(1);
+    if(e.key==="Escape") closeLb();
+    return;
+  }
+  if(e.key==="ArrowLeft") pageFlip.flipPrev();
+  if(e.key==="ArrowRight") pageFlip.flipNext();
+});
+
+// click page (not drag) -> zoom lightbox; pick left/right half of a spread by click position
+let downX=0, downY=0, downT=0;
+bookEl.addEventListener("pointerdown", e=>{downX=e.clientX;downY=e.clientY;downT=Date.now();});
+bookEl.addEventListener("pointerup", e=>{
+  const moved = Math.hypot(e.clientX-downX, e.clientY-downY);
+  const dt = Date.now()-downT;
+  if(moved < 6 && dt < 400){
+    const i = pageFlip.getCurrentPageIndex();
+    const isPaired = pageFlip.getOrientation()==="landscape" && (i+1<N);
+    let target = i;
+    if(isPaired){
+      const rect = bookEl.getBoundingClientRect();
+      if((e.clientX-rect.left) > rect.width/2) target = i+1;
+    }
+    openLb(target);
+  }
+});
+
+// thumbnail rail
+const railGrid = document.getElementById("railGrid");
+for(let i=0;i<N;i++){
+  const b = document.createElement("button");
+  b.className = "th";
+  b.dataset.i = i;
+  b.innerHTML = `<img src="${disp(i+1)}" loading="lazy" alt=""><span>${i+1}</span>`;
+  b.onclick = ()=>{ pageFlip.flip(i); closeRail(); };
+  railGrid.appendChild(b);
+}
+function highlightRail(i){
+  railGrid.querySelectorAll("button").forEach(b=>b.setAttribute("aria-current", String(+b.dataset.i===i)));
+}
+const rail = document.getElementById("rail");
+document.getElementById("railTab").onclick = ()=>rail.classList.add("open");
+document.getElementById("railClose").onclick = closeRail;
+function closeRail(){ rail.classList.remove("open"); }
+
+// lightbox with pinch/scroll zoom + drag pan
+const lb = document.getElementById("lb");
+const lbImg = document.getElementById("lbImg");
+const lbCount = document.getElementById("lbCount");
+let lbIndex = 0, scale = 1, tx = 0, ty = 0;
+
+function openLb(i){
+  lbIndex = i;
+  renderLb();
+  lb.classList.add("open");
+}
+function closeLb(){ lb.classList.remove("open"); }
+document.getElementById("lbClose").onclick = closeLb;
+lb.addEventListener("click", e=>{ if(e.target===lb) closeLb(); });
+
+function renderLb(){
+  scale=1; tx=0; ty=0; setTransform();
+  lbImg.src = full(lbIndex+1);
+  lbCount.textContent = `${String(lbIndex+1).padStart(2,"0")} / ${N}`;
+  pageFlip.flip(lbIndex);
+}
+function lbGo(d){
+  lbIndex = Math.max(0, Math.min(N-1, lbIndex+d));
+  renderLb();
+}
+document.getElementById("lbPrev").onclick = ()=>lbGo(-1);
+document.getElementById("lbNext").onclick = ()=>lbGo(1);
+
+function setTransform(){
+  lbImg.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`;
+  lbImg.classList.toggle("zoomed", scale>1.02);
+}
+lbImg.addEventListener("wheel", e=>{
+  e.preventDefault();
+  const prev = scale;
+  scale = Math.min(5, Math.max(1, scale - e.deltaY*0.0018*scale));
+  if(scale===1){tx=0;ty=0;}
+  setTransform();
+}, {passive:false});
+lbImg.addEventListener("dblclick", ()=>{
+  scale = scale>1 ? 1 : 2.4;
+  if(scale===1){tx=0;ty=0;}
+  setTransform();
+});
+let dragging=false, lastX=0, lastY=0;
+lbImg.addEventListener("pointerdown", e=>{
+  if(scale<=1) return;
+  dragging=true; lastX=e.clientX; lastY=e.clientY;
+  lbImg.classList.add("dragging"); lbImg.setPointerCapture(e.pointerId);
+});
+lbImg.addEventListener("pointermove", e=>{
+  if(!dragging) return;
+  tx += e.clientX-lastX; ty += e.clientY-lastY;
+  lastX=e.clientX; lastY=e.clientY;
+  setTransform();
+});
+["pointerup","pointercancel"].forEach(ev=>lbImg.addEventListener(ev, ()=>{dragging=false; lbImg.classList.remove("dragging");}));
+
+// basic pinch zoom (two-touch)
+let pts = new Map(), pinchStart = null;
+lbImg.addEventListener("pointerdown", e=>{ pts.set(e.pointerId,[e.clientX,e.clientY]); });
+lbImg.addEventListener("pointermove", e=>{
+  if(!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2){
+    const [a,b] = [...pts.values()];
+    const d = Math.hypot(a[0]-b[0], a[1]-b[1]);
+    if(pinchStart==null){ pinchStart = {d, scale}; }
+    else { scale = Math.min(5, Math.max(1, pinchStart.scale * (d/pinchStart.d))); setTransform(); }
+  }
+});
+["pointerup","pointercancel"].forEach(ev=>lbImg.addEventListener(ev, e=>{ pts.delete(e.pointerId); if(pts.size<2) pinchStart=null; }));
+</script>
+</body>
+</html>
