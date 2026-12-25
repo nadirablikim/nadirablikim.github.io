@@ -135,12 +135,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <script>
 const N = 26;
 const pad = n => String(n).padStart(2,'0');
-// bump this whenever the page images are replaced, so updates don't get
-// stuck behind a browser's (or GitHub Pages' CDN's) cache of the old files
+// Images live in a folder named for the day they were exported. Bump this
+// (and add the matching img/display/<V>/ and img/full/<V>/ folders) whenever
+// the portfolio is replaced — a brand-new path is the only cache-busting
+// that reliably beats both browser and CDN caching; a query string on an
+// unchanged path is not (a CDN can key its cache on the path alone).
 const V = "20261225";
-const disp = n => `img/display/p${pad(n)}.jpg?v=${V}`;
-const dispHalf = (n, side) => `img/display/p${pad(n)}_${side}.jpg?v=${V}`;
-const full = n => `img/full/p${pad(n)}.jpg?v=${V}`;
+const disp = n => `img/display/${V}/p${pad(n)}.jpg`;
+const dispHalf = (n, side) => `img/display/${V}/p${pad(n)}_${side}.jpg`;
+const full = n => `img/full/${V}/p${pad(n)}.jpg`;
 
 // Every page — cover included — is split into its left and right half and
 // shown as a real two-leaf spread with the spine in the centre. (The cover
