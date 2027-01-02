@@ -147,7 +147,7 @@ const pad = n => String(n).padStart(2,'0');
 // the portfolio is replaced — a brand-new path is the only cache-busting
 // that reliably beats both browser and CDN caching; a query string on an
 // unchanged path is not (a CDN can key its cache on the path alone).
-const V = "20270102b";
+const V = "20270102c";
 const disp = n => `img/display/${V}/p${pad(n)}.jpg`;
 const dispHalf = (n, side) => `img/display/${V}/p${pad(n)}_${side}.jpg`;
 const full = n => `img/full/${V}/p${pad(n)}.jpg`;
