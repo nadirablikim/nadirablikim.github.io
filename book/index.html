@@ -300,6 +300,7 @@ function closeRail(){ rail.classList.remove("open"); }
 // tap again to zoom back out. No drag-to-turn-page here, and no long-press —
 // just the one click to zoom in, one click to zoom out.
 const lb = document.getElementById("lb");
+const lbStage = document.getElementById("lbStage");
 const lbImg = document.getElementById("lbImg");
 const lbCount = document.getElementById("lbCount");
 let lbIndex = 0, scale = 1, tx = 0, ty = 0;
@@ -346,10 +347,20 @@ function setTransform(){
   lbImg.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`;
   lbImg.classList.toggle("zoomed", scale>1.02);
 }
+function baseImgCenter(){
+  // lbImg itself is already scaled/panned, so its own getBoundingClientRect()
+  // is a moving target — using it here fed each mousemove back into its own
+  // last result, which is what made panning feel laggy in some spots and
+  // jumpy in others. The stage never moves, and the image is centered in it
+  // (object-fit:contain), so derive the image's un-zoomed on-screen center
+  // from the stage instead — a fixed reference frame.
+  const s = lbStage.getBoundingClientRect();
+  return { x: s.left + s.width/2, y: s.top + s.height/2 };
+}
 function zoomToPoint(clientX, clientY, s){
-  const r = lbImg.getBoundingClientRect();
-  const dx = clientX - (r.left + r.width/2);
-  const dy = clientY - (r.top + r.height/2);
+  const c = baseImgCenter();
+  const dx = clientX - c.x;
+  const dy = clientY - c.y;
   scale = s; tx = dx*(1-s); ty = dy*(1-s);
   setTransform();
 }
